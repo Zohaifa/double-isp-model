@@ -1,0 +1,35 @@
+! ============================================================================
+! Device: Internet-Router (Cisco 2911) - Shared Across All Phases
+! ============================================================================
+enable
+configure terminal
+hostname Internet-Router
+no ip domain-lookup
+
+! --- Link to ISP-A Gi0/1 ---
+interface GigabitEthernet0/0
+ description To-ISP-A
+ ip address 172.16.1.2 255.255.255.252
+ no shutdown
+exit
+
+! --- Link to ISP-B Gi0/1 ---
+interface GigabitEthernet0/1
+ description To-ISP-B
+ ip address 172.16.2.2 255.255.255.252
+ no shutdown
+exit
+
+! --- Link to Cloud-Server (8.8.8.8) ---
+interface GigabitEthernet0/2
+ description To-Cloud-Server
+ ip address 8.8.8.1 255.255.255.0
+ no shutdown
+exit
+
+! --- Return Routes to ISP WAN Pools ---
+ip route 203.0.113.0 255.255.255.252 172.16.1.1
+ip route 198.51.100.0 255.255.255.252 172.16.2.1
+
+end
+write memory

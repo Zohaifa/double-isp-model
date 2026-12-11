@@ -1,0 +1,55 @@
+! ============================================================================
+! Device: R2 (Cisco 2911) - Phase 1 Baseline (Packet Tracer)
+! Role:   Backup Edge Router (HSRP Standby, Default Timers)
+! ============================================================================
+enable
+configure terminal
+hostname R2
+no ip domain-lookup
+
+! --- LAN Interface (to SW1 Fa0/2) ---
+interface GigabitEthernet0/0
+ description LAN-Enterprise-Gateway
+ ip address 192.168.10.3 255.255.255.0
+ ip nat inside
+ standby 10 ip 192.168.10.1
+ standby 10 priority 100
+ standby 10 preempt
+ no shutdown
+exit
+
+! --- WAN-B Interface (to ISP-B Gi0/0) ---
+interface GigabitEthernet0/1
+ description WAN-ISP-B
+ ip address 198.51.100.2 255.255.255.252
+ ip nat outside
+ no shutdown
+exit
+
+! --- Inter-Router Link (to R1 Gi0/2) ---
+interface GigabitEthernet0/2
+ description Inter-Router-OSPF-Link
+ ip address 10.0.12.2 255.255.255.252
+ ip nat inside
+ no shutdown
+exit
+
+! --- Default Route via ISP-B ---
+ip route 0.0.0.0 0.0.0.0 198.51.100.1
+
+! --- NAT/PAT Overload for LAN ---
+access-list 1 permit 192.168.10.0 0.0.0.255
+ip nat inside source list 1 interface GigabitEthernet0/1 overload
+
+! --- Baseline OSPFv2 (Default 10s Hello / 40s Dead) ---
+router ospf 1
+ router-id 2.2.2.2
+ passive-interface GigabitEthernet0/0
+ passive-interface GigabitEthernet0/1
+ network 192.168.10.0 0.0.0.255 area 0
+ network 10.0.12.0 0.0.0.3 area 0
+ default-information originate metric 20
+exit
+
+end
+write memory

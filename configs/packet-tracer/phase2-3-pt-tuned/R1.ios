@@ -1,0 +1,63 @@
+! ============================================================================
+! Device: R1 (Cisco 2911) - Phase 2-3 Packet Tracer Tuned
+! Role:   Primary Edge Router (Direct WAN Tracking + Fast Integer Timers)
+! Note:   ISP-A, ISP-B, Internet-Router, and SW1 remain unchanged from Phase 1.
+! ============================================================================
+enable
+configure terminal
+hostname R1
+no ip domain-lookup
+
+! --- LAN Interface (to SW1 Fa0/1) ---
+interface GigabitEthernet0/0
+ description LAN-Enterprise-Gateway
+ ip address 192.168.10.2 255.255.255.0
+ ip nat inside
+ standby 10 ip 192.168.10.1
+ standby 10 priority 110
+ standby 10 preempt
+ standby 10 timers 1 3
+ ! If your PT 9.0.1 router accepts msec timers, replace the line above with:
+ ! standby 10 timers msec 200 msec 750
+ standby 10 track GigabitEthernet0/1 20
+ no shutdown
+exit
+
+! --- WAN-A Interface (to ISP-A Gi0/0) ---
+interface GigabitEthernet0/1
+ description WAN-ISP-A
+ ip address 203.0.113.2 255.255.255.252
+ ip nat outside
+ no shutdown
+exit
+
+! --- Inter-Router Link (to R2 Gi0/2) ---
+interface GigabitEthernet0/2
+ description Inter-Router-OSPF-Link
+ ip address 10.0.12.1 255.255.255.252
+ ip nat inside
+ ip ospf network point-to-point
+ ip ospf hello-interval 1
+ ip ospf dead-interval 3
+ no shutdown
+exit
+
+! --- Default Route via ISP-A ---
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+
+! --- NAT/PAT Overload for LAN ---
+access-list 1 permit 192.168.10.0 0.0.0.255
+ip nat inside source list 1 interface GigabitEthernet0/1 overload
+
+! --- OSPFv2 (Tuned Integer Timers, 1s Hello / 3s Dead) ---
+router ospf 1
+ router-id 1.1.1.1
+ passive-interface GigabitEthernet0/0
+ passive-interface GigabitEthernet0/1
+ network 192.168.10.0 0.0.0.255 area 0
+ network 10.0.12.0 0.0.0.3 area 0
+ default-information originate metric 10
+exit
+
+end
+write memory

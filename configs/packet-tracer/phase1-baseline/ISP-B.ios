@@ -1,0 +1,27 @@
+! ============================================================================
+! Device: ISP-B (Cisco 2911) - Shared Across All Phases
+! ============================================================================
+enable
+configure terminal
+hostname ISP-B
+no ip domain-lookup
+
+! --- Access Link to R2 Gi0/1 ---
+interface GigabitEthernet0/0
+ description To-R2-WAN-B
+ ip address 198.51.100.1 255.255.255.252
+ no shutdown
+exit
+
+! --- Upstream Core Link to Internet-Router Gi0/1 ---
+interface GigabitEthernet0/1
+ description To-Internet-Router
+ ip address 172.16.2.1 255.255.255.252
+ no shutdown
+exit
+
+! --- Route to Simulated Internet Target ---
+ip route 8.8.8.0 255.255.255.0 172.16.2.2
+
+end
+write memory

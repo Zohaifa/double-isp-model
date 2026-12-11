@@ -1,0 +1,16 @@
+! ============================================================================
+! Device: SW1 (Cisco 2960-24TT) - Shared Across All Phases
+! ============================================================================
+enable
+configure terminal
+hostname SW1
+no ip domain-lookup
+
+interface range FastEthernet0/1 - 4
+ switchport mode access
+ spanning-tree portfast
+ no shutdown
+exit
+
+end
+write memory
